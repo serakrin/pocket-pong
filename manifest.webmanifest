@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Pocket Pong",
+  "short_name": "Pong",
+  "description": "Two players, one phone. A fast local Pong game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080d18",
+  "theme_color": "#080d18",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+  ]
+}
