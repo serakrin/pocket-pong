@@ -1,106 +1,141 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#080d18">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Pocket Pong">
-  <meta name="description" content="A fast, local two-player Pong game for one phone.">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <title>Pocket Pong</title>
-  <style>
-    :root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--cyan:#59e1e8;--pink:#ff648e;--muted:#91a1b8}
-    *{box-sizing:border-box}
-    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none;font-family:ui-rounded,system-ui,-apple-system,sans-serif}
-    body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-    #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-    .hud{position:absolute;top:env(safe-area-inset-top,12px);left:0;right:0;display:flex;justify-content:center;align-items:flex-start;gap:clamp(34px,12vw,100px);padding:12px 20px;pointer-events:none}
-    .score{text-align:center;min-width:70px;text-shadow:0 2px 18px #000}
-    .score strong{display:block;font-size:clamp(32px,8vw,54px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
-    .score small{display:block;margin-top:5px;font-size:10px;letter-spacing:.18em;font-weight:800;color:var(--muted)}
-    .score.left strong{color:var(--cyan)}.score.right strong{color:var(--pink)}
-    .centerline{position:absolute;top:0;bottom:0;left:50%;border-left:2px dashed #34445c;opacity:.5;pointer-events:none}
-    .hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 15px);left:0;right:0;text-align:center;color:#71829b;font-size:11px;letter-spacing:.12em;text-transform:uppercase;pointer-events:none}
-    .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,#080d18cc,#080d18e8);backdrop-filter:blur(8px)}
-    .card{width:min(440px,100%);padding:30px 24px;border:1px solid #26364d;border-radius:26px;background:#101a2b;box-shadow:0 24px 80px #0008;text-align:center}
-    .eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
-    h1{font-size:clamp(38px,11vw,58px);line-height:1;margin:12px 0 10px;letter-spacing:-.06em}
-    .sub{color:#a7b5c9;font-size:14px;line-height:1.55;margin:0 auto 22px;max-width:310px}
-    .players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
-    .player{padding:13px 8px;border-radius:14px;background:#0a1220;color:#dce7f7;font-size:12px;font-weight:800;letter-spacing:.08em}
-    .player i{display:block;width:24px;height:5px;border-radius:9px;margin:0 auto 9px}
-    .player:first-child i{background:var(--cyan)}.player:last-child i{background:var(--pink)}
-    button{border:0;border-radius:15px;background:#e8fbff;color:#07111d;padding:16px 24px;width:100%;font-size:15px;font-weight:900;letter-spacing:.04em}
-    button:active{transform:scale(.985)}
-    .secondary{margin-top:10px;background:#1c2a40;color:#c8d7e9}
-    .hidden{display:none!important}
-    .rotate{position:absolute;inset:0;display:none;place-items:center;background:var(--bg);color:#cbd8e8;text-align:center;padding:32px}
-    @media (orientation:portrait) and (max-width:600px){.rotate{display:none}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pong Game">
+<meta name="description" content="A neon two-player Pong game for one phone.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Pong Game</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--cyan:#25d9ef;--coral:#ff786d;--ink:#eef3ff;--muted:#75839e}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none;font-family:ui-rounded,system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.topbar{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;height:clamp(70px,10vh,100px);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.topbar h1{font-size:clamp(20px,5vw,27px);font-weight:750;margin:0;color:#f2f4fb;letter-spacing:-.03em}
+.back{position:absolute;left:22px;width:54px;height:54px;border-radius:50%;border:1px solid #3b465b;background:#222b3d;color:#fff;font-size:30px;line-height:1;pointer-events:auto}
+.more{position:absolute;right:22px;width:54px;height:54px;border-radius:50%;border:1px solid #3b465b;background:#222b3d;color:#fff;font-size:22px;pointer-events:auto}
+.hud{position:absolute;left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.hud.top{top:calc(env(safe-area-inset-top,0px) + clamp(82px,12vh,118px))}
+.hud.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + clamp(92px,12vh,118px))}
+.player{display:flex;align-items:center;gap:12px;min-width:0}
+.player .num{font-size:clamp(42px,10vw,62px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+.player .meta{display:flex;flex-direction:column;gap:8px}
+.player .name{font-size:clamp(13px,3.8vw,18px);font-weight:850;letter-spacing:.08em;color:#d7deec;white-space:nowrap}
+.pips{display:flex;gap:5px}
+.pips i{width:clamp(12px,2.4vw,20px);height:8px;border-radius:8px;background:#25314a}
+.pips i.on.cyan{background:var(--cyan);box-shadow:0 0 10px #25d9ef66}
+.pips i.on.coral{background:var(--coral);box-shadow:0 0 10px #ff786d66}
+.hud .cyan{color:var(--cyan)}.hud .coral{color:var(--coral)}
+.middle{text-align:center;color:#8b96ad;letter-spacing:.22em;font-size:clamp(10px,2.8vw,14px);font-weight:800;white-space:nowrap}
+.middle strong{display:block;color:#e3e8f4;letter-spacing:0;font-size:clamp(13px,3.6vw,17px);margin-top:5px}
+.middle .rally{letter-spacing:0;color:#b9c3d6}
+.controls{position:absolute;right:clamp(22px,5vw,38px);top:50%;transform:translateY(-50%);width:76px;padding:17px 0;border:1px solid #52607988;border-radius:48px;background:#0b1426d9;display:flex;flex-direction:column;align-items:center;gap:17px;box-shadow:0 10px 32px #0005}
+.controls button{width:48px;height:42px;border:0;background:transparent;color:#e9effb;font-size:25px;display:grid;place-items:center;padding:0}
+.controls .rule{height:1px;width:42px;background:#46536a}
+.strip-hint{position:absolute;left:0;right:0;text-align:center;font-size:clamp(12px,3.3vw,17px);font-weight:850;letter-spacing:.02em;pointer-events:none}
+.strip-hint.top{top:calc(var(--court-top) + 32px);color:#f5a49a}
+.strip-hint.bottom{bottom:calc(var(--safe-bottom) + 22px);color:#69e8f2}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:26px;background:#080d18c9;backdrop-filter:blur(12px)}
+.card{width:min(430px,100%);padding:30px 24px;border:1px solid #33425a;border-radius:26px;background:linear-gradient(145deg,#172238,#0d1628);box-shadow:0 24px 80px #0009;text-align:center}
+.eyebrow{color:var(--cyan);font-size:11px;font-weight:850;letter-spacing:.22em;text-transform:uppercase}
+h2{font-size:clamp(38px,11vw,56px);line-height:.98;margin:13px 0 12px;letter-spacing:-.065em}
+.sub{color:#aab7ca;font-size:14px;line-height:1.55;margin:0 auto 20px;max-width:310px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 24px}
+.players div{padding:13px 8px;border-radius:14px;background:#0a1220;color:#e1e9f7;font-size:12px;font-weight:850;letter-spacing:.08em}
+.players i{display:block;width:28px;height:5px;border-radius:8px;margin:0 auto 9px}
+.players div:first-child i{background:var(--cyan);box-shadow:0 0 12px var(--cyan)}.players div:last-child i{background:var(--coral);box-shadow:0 0 12px var(--coral)}
+.primary,.secondary{width:100%;border:0;border-radius:15px;padding:16px 22px;font-size:15px;font-weight:900;letter-spacing:.05em}
+.primary{background:#e8fbff;color:#08121e}
+.secondary{margin-top:10px;background:#202d43;color:#d3deef}
+.hidden{display:none!important}
+@media(max-height:650px){.controls{gap:9px;padding:10px 0;width:62px}.controls button{height:34px}.strip-hint.top{top:calc(var(--court-top) + 22px)}}
+</style>
 </head>
 <body>
-  <canvas id="game" aria-label="Pong game. Touch the left or right half of the screen to move your paddle."></canvas>
-  <div class="centerline"></div>
-  <div class="hud">
-    <div class="score left"><strong id="scoreL">0</strong><small>PLAYER 1</small></div>
-    <div class="score right"><strong id="scoreR">0</strong><small>PLAYER 2</small></div>
-  </div>
-  <div class="hint" id="hint">Touch your side to move · First to 7 wins</div>
-  <section class="overlay" id="menu">
-    <div class="card">
-      <div class="eyebrow">Two players · One phone</div>
-      <h1>POCKET<br>PONG</h1>
-      <p class="sub" id="message">Each player controls a paddle on their half of the screen. Keep your thumb on your side and stop the ball!</p>
-      <div class="players"><div class="player"><i></i>PLAYER 1</div><div class="player"><i></i>PLAYER 2</div></div>
-      <button id="start">START GAME</button>
-      <button class="secondary" id="how">HOW TO PLAY</button>
-    </div>
-  </section>
-  <script>
-  (() => {
-    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-    const menu=document.getElementById('menu'),start=document.getElementById('start'),how=document.getElementById('how');
-    const scoreEls=[document.getElementById('scoreL'),document.getElementById('scoreR')],message=document.getElementById('message'),hint=document.getElementById('hint');
-    const colors=['#59e1e8','#ff648e'];let w=0,h=0,dpr=1,running=false,over=false,last=0,raf=0;
-    const game={scores:[0,0],paddles:[{y:0,target:0},{y:0,target:0}],ball:{x:0,y:0,vx:0,vy:0,r:7},paddleH:82,paddleW:9,winning:7};
-    const active=new Map();
-    function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);game.paddleH=Math.max(64,Math.min(112,h*.22));game.paddles.forEach(p=>{p.y=p.target=h/2});if(!running)draw()}
-    function resetBall(direction){game.ball.x=w/2;game.ball.y=h/2;game.ball.r=Math.max(6,Math.min(9,w*.012));const speed=Math.max(300,Math.min(520,w*.72));const angle=(Math.random()*.7-.35);game.ball.vx=Math.cos(angle)*speed*(direction|| (Math.random()<.5?-1:1));game.ball.vy=Math.sin(angle)*speed}
-    function reset(){game.scores=[0,0];scoreEls.forEach(e=>e.textContent='0');game.paddles.forEach(p=>p.y=p.target=h/2);resetBall();over=false}
-    function roundRect(x,y,ww,hh,r){ctx.beginPath();ctx.roundRect(x,y,ww,hh,r);ctx.fill()}
-    function draw(){ctx.clearRect(0,0,w,h);ctx.fillStyle='#080d18';ctx.fillRect(0,0,w,h);
-      // Subtle side tint makes each player's area obvious.
-      const g1=ctx.createLinearGradient(0,0,w/2,0);g1.addColorStop(0,'#59e1e80b');g1.addColorStop(1,'#59e1e800');ctx.fillStyle=g1;ctx.fillRect(0,0,w/2,h);
-      const g2=ctx.createLinearGradient(w,0,w/2,0);g2.addColorStop(0,'#ff648e0b');g2.addColorStop(1,'#ff648e00');ctx.fillStyle=g2;ctx.fillRect(w/2,0,w/2,h);
-      ctx.setLineDash([8,13]);ctx.strokeStyle='#34445c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.stroke();ctx.setLineDash([]);
-      game.paddles.forEach((p,i)=>{ctx.shadowColor=colors[i];ctx.shadowBlur=18;ctx.fillStyle=colors[i];roundRect(i===0?22: w-31,p.y-game.paddleH/2,game.paddleW,game.paddleH,8);ctx.shadowBlur=0});
-      ctx.shadowColor='#fff';ctx.shadowBlur=20;ctx.fillStyle='#f3fbff';ctx.beginPath();ctx.arc(game.ball.x,game.ball.y,game.ball.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-      // Small touch indicators.
-      active.forEach((v)=>{ctx.beginPath();ctx.arc(v.x,v.y,19,0,Math.PI*2);ctx.fillStyle=v.player===0?'#59e1e81c':'#ff648e1c';ctx.fill()});
-    }
-    function score(player){game.scores[player]++;scoreEls[player].textContent=game.scores[player];if(game.scores[player]>=game.winning){finish(player);return}resetBall(player===0?1:-1)}
-    function finish(player){running=false;over=true;cancelAnimationFrame(raf);message.textContent='Player '+(player+1)+' wins! Rematch?';start.textContent='PLAY AGAIN';menu.classList.remove('hidden');hint.textContent='';}
-    function tick(t){if(!running)return;const dt=Math.min((t-last)/1000,.025);last=t;
-      game.paddles.forEach(p=>{p.y+=(p.target-p.y)*Math.min(1,dt*18);p.y=Math.max(game.paddleH/2+8,Math.min(h-game.paddleH/2-8,p.y))});
-      const b=game.ball;b.x+=b.vx*dt;b.y+=b.vy*dt;
-      if(b.y-b.r<0){b.y=b.r;b.vy=Math.abs(b.vy)}if(b.y+b.r>h){b.y=h-b.r;b.vy=-Math.abs(b.vy)}
-      const py=[22,w-31];game.paddles.forEach((p,i)=>{const face=py[i]+(i===0?game.paddleW:0);if((i===0&&b.vx<0||i===1&&b.vx>0)&&Math.abs(b.x-face)<b.r+Math.abs(b.vx*dt)+2&&Math.abs(b.y-p.y)<game.paddleH/2+b.r){b.x=face+(i===0?b.r+1:-b.r-1);const offset=(b.y-p.y)/(game.paddleH/2);const speed=Math.min(760,Math.hypot(b.vx,b.vy)*1.045);const angle=offset*1.05;b.vx=(i===0?1:-1)*Math.cos(angle)*speed;b.vy=Math.sin(angle)*speed}});
-      if(b.x< -20)score(1);else if(b.x>w+20)score(0);
-      draw();if(running)raf=requestAnimationFrame(tick)
-    }
-    function begin(){reset();menu.classList.add('hidden');hint.textContent='Touch your side to move · First to 7 wins';running=true;last=performance.now();raf=requestAnimationFrame(tick)}
-    function pointerDown(e){e.preventDefault();const player=e.clientX<w/2?0:1;try{canvas.setPointerCapture(e.pointerId)}catch(_){}active.set(e.pointerId,{player,x:e.clientX,y:e.clientY});game.paddles[player].target=e.clientY;draw()}
-    function pointerMove(e){if(!active.has(e.pointerId))return;e.preventDefault();const a=active.get(e.pointerId);a.x=e.clientX;a.y=e.clientY;game.paddles[a.player].target=e.clientY;draw()}
-    function pointerUp(e){active.delete(e.pointerId);draw()}
-    canvas.addEventListener('pointerdown',pointerDown,{passive:false});canvas.addEventListener('pointermove',pointerMove,{passive:false});canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);canvas.addEventListener('contextmenu',e=>e.preventDefault());
-    start.addEventListener('click',begin);how.addEventListener('click',()=>{message.textContent='Player 1 uses the LEFT half; Player 2 uses the RIGHT half. Touch and drag anywhere on your side to move your paddle. You can both play at once. First to 7 points wins.';how.classList.add('hidden')});
-    addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,150));document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){running=false;cancelAnimationFrame(raf)}else if(!document.hidden&&!menu.classList.contains('hidden')===false&&!over){running=true;last=performance.now();raf=requestAnimationFrame(tick)}});
-    resize();resetBall();
-    if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  })();
-  </script>
-</body>
-</html>
+<canvas id="game" aria-label="Two player Pong. Player 1 slides in the bottom strip and Player 2 slides in the top strip."></canvas>
+<header class="topbar"><button class="back" id="back" aria-label="Back">‹</button><h1>Pong Game</h1><button class="more" id="more" aria-label="More options">•••</button></header>
+<div class="hud top" id="hudTop"><div class="player"><span class="num coral" id="score2">0</span><div class="meta"><span class="name">PLAYER 2</span><span class="pips" id="pips2"></span></div></div><div class="middle">FIRST TO 7<strong id="topRally">Rally 1 · ×1.1</strong></div></div>
+<div class="hud bottom" id="hudBottom"><div class="player"><span class="num cyan" id="score1">0</span><div class="meta"><span class="name">PLAYER 1</span><span class="pips" id="pips1"></span></div></div><div class="middle"> <span style="color:var(--cyan);letter-spacing:0">Slide in bottom strip</span><strong class="rally" id="bottomRally">Rally 1 · ×1.1</strong></div></div>
+<div class="controls" id="controls">
+<button id="pause" aria-label="Pause">Ⅱ</button><div class="rule"></div>
+<button id="restart" aria-label="Restart">↻</button>
+<button id="sound" aria-label="Toggle sound">◖))</button>
+</div>
+<section class="overlay" id="menu"><div class="card"><div class="eyebrow">Two players · One phone</div><h2>NEON<br>PONG</h2><p class="sub" id="message">Slide your finger left and right in your own strip. Keep the ball in play and score against your opponent.</p><div class="players"><div><i></i>PLAYER 1 · CYAN</div><div><i></i>PLAYER 2 · CORAL</div></div><button class="primary" id="start">START GAME</button><button class="secondary" id="how">HOW TO PLAY</button></div></section>
+<script>
+(()=> {
+ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+ const $=id=>document.getElementById(id);
+ const menu=$('menu'),message=$('message'),start=$('start'),how=$('how');
+ const colors=['#25d9ef','#ff786d'];let W=0,H=0,D=1,raf=0,last=0,running=false,paused=false,over=false,soundOn=false;
+ const state={score:[0,0],rally:1,mult:1.1,win:7,ball:{x:0,y:0,vx:0,vy:0,r:7,trail:[]},paddles:[{x:0,target:0},{x:0,target:0}],court:{x:18,y:0,w:0,h:0},padW:0,padH:12};
+ const pointers=new Map();let audio=null;
+ function layout(){
+  D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);
+  const top=H*.19,bottom=H*.865;state.court={x:18,y:top,w:W-36,h:bottom-top};state.padW=Math.min(W*.31,150);state.padH=Math.max(10,Math.min(15,W*.035));
+  document.documentElement.style.setProperty('--court-top',top+'px');document.documentElement.style.setProperty('--safe-bottom','env(safe-area-inset-bottom, 0px)');
+  state.paddles.forEach(p=>{p.x=p.target=W/2});if(!running)draw();
+ }
+ function court(){return state.court}
+ function resetBall(dir){const c=court(),b=state.ball;b.x=W/2;b.y=c.y+c.h/2;b.r=Math.max(6,Math.min(9,W*.012));const sp=Math.max(240,Math.min(390,W*.8))*state.mult;const a=(Math.random()*.62-.31);b.vx=Math.sin(a)*sp;b.vy=Math.cos(a)*sp*(dir|| (Math.random()<.5?1:-1));b.trail=[]}
+ function reset(){state.score=[0,0];state.rally=1;state.mult=1.1;updateHud();state.paddles.forEach(p=>p.x=p.target=W/2);resetBall()}
+ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+ function glowLine(x1,y1,x2,y2,color,width,blur){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.shadowColor=color;ctx.shadowBlur=blur;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore()}
+ function draw(){
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#080d18';ctx.fillRect(0,0,W,H);const c=court();
+  const grad=ctx.createLinearGradient(0,c.y,0,c.y+c.h);grad.addColorStop(0,'#25243b');grad.addColorStop(.48,'#121d35');grad.addColorStop(1,'#0b2b3c');
+  ctx.save();ctx.shadowColor='#0009';ctx.shadowBlur=24;ctx.fillStyle=grad;round(c.x,c.y,c.w,c.h,34);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.roundRect(c.x,c.y,c.w,c.h,34);ctx.clip();
+  ctx.fillStyle='#ff786d22';ctx.fillRect(c.x,c.y,c.w,c.h*.15);ctx.fillStyle='#25d9ef22';ctx.fillRect(c.x,c.y+c.h*.85,c.w,c.h*.15);
+  ctx.setLineDash([15,17]);ctx.lineWidth=2;ctx.strokeStyle='#ffffff42';ctx.beginPath();ctx.moveTo(c.x,c.y+c.h/2);ctx.lineTo(c.x+c.w,c.y+c.h/2);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#ffffff22';ctx.lineWidth=4;ctx.beginPath();ctx.arc(W/2,c.y+c.h/2,Math.min(c.w*.14,112),0,Math.PI*2);ctx.stroke();
+  // Player strips and labels
+  ctx.setLineDash([10,12]);ctx.lineWidth=2;ctx.strokeStyle='#ff786d99';ctx.beginPath();ctx.moveTo(c.x,c.y+c.h*.15);ctx.lineTo(c.x+c.w,c.y+c.h*.15);ctx.stroke();ctx.strokeStyle='#25d9ef99';ctx.beginPath();ctx.moveTo(c.x,c.y+c.h*.85);ctx.lineTo(c.x+c.w,c.y+c.h*.85);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='800 14px system-ui';ctx.fillStyle='#ff786d99';ctx.textAlign='right';ctx.fillText('PLAYER 2',c.x+c.w-28,c.y+c.h*.2);ctx.fillStyle='#25d9efaa';ctx.textAlign='left';ctx.fillText('PLAYER 1',c.x+28,c.y+c.h*.8);
+  ctx.textAlign='center';ctx.font='800 15px system-ui';ctx.fillStyle='#f4a49a';ctx.fillText('←  SLIDE FINGER HERE  →',W/2,c.y+c.h*.075);ctx.fillStyle='#6be8f2';ctx.fillText('←  SLIDE FINGER HERE  →',W/2,c.y+c.h*.94);
+  // paddles
+  state.paddles.forEach((p,i)=>{const y=i===0?c.y+c.h*.85:c.y+c.h*.15;const x=Math.max(c.x+state.padW/2+8,Math.min(c.x+c.w-state.padW/2-8,p.x));ctx.save();ctx.shadowColor=colors[i];ctx.shadowBlur=18;ctx.fillStyle=colors[i];round(x-state.padW/2,y-state.padH/2,state.padW,state.padH,state.padH/2);ctx.shadowBlur=0;ctx.fillStyle='#f7fbff';round(x-state.padW/2+5,y-state.padH/2+4,state.padW-10,state.padH-8,(state.padH-8)/2);ctx.beginPath();ctx.fillStyle='#fff';ctx.arc(x-state.padW/2+state.padH/2,y,state.padH*.43,0,Math.PI*2);ctx.arc(x+state.padW/2-state.padH/2,y,state.padH*.43,0,Math.PI*2);ctx.fill();ctx.restore()});
+  // trail
+  const b=state.ball;b.trail.forEach((p,i)=>{ctx.beginPath();ctx.fillStyle='rgba(235,244,255,'+(.025+i/b.trail.length*.18)+')';ctx.arc(p.x,p.y,b.r*(.45+i/b.trail.length*.65),0,Math.PI*2);ctx.fill()});
+  ctx.save();ctx.shadowColor='#fff';ctx.shadowBlur=22;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.restore();
+  // Controls overlay glass pill is HTML; score dots live in HUD.
+ }
+ function updateHud(){
+  $('score1').textContent=state.score[0];$('score2').textContent=state.score[1];
+  ['pips1','pips2'].forEach((id,i)=>{$(id).innerHTML=Array.from({length:7},(_,n)=>'<i class="'+(n<state.score[i]?'on '+(i===0?'cyan':'coral'):'')+'"></i>').join('')});
+  const label='Rally '+state.rally+' · ×'+state.mult.toFixed(1);$('topRally').textContent=label;$('bottomRally').textContent=label;
+ }
+ function beep(freq=520,dur=.07){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.value=.045;o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch(e){}}
+ function point(player){state.score[player]++;updateHud();beep(260,.16);if(state.score[player]>=state.win){running=false;over=true;cancelAnimationFrame(raf);message.textContent='Player '+(player+1)+' wins! Ready for a rematch?';start.textContent='PLAY AGAIN';menu.classList.remove('hidden');return}state.rally=1;state.mult=1.1;resetBall(player===0?1:-1);updateHud()}
+ function step(t){if(!running)return;const dt=Math.min((t-last)/1000,.025);last=t;const c=court(),b=state.ball;
+  state.paddles.forEach(p=>{p.x+=(p.target-p.x)*Math.min(1,dt*22);p.x=Math.max(c.x+state.padW/2+8,Math.min(c.x+c.w-state.padW/2-8,p.x))});
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.trail.push({x:b.x,y:b.y});if(b.trail.length>13)b.trail.shift();
+  if(b.x-b.r<c.x+3){b.x=c.x+3+b.r;b.vx=Math.abs(b.vx);beep(420)}if(b.x+b.r>c.x+c.w-3){b.x=c.x+c.w-3-b.r;b.vx=-Math.abs(b.vx);beep(420)}
+  const ys=[c.y+c.h*.85,c.y+c.h*.15];
+  state.paddles.forEach((p,i)=>{const toward=i===0?b.vy>0:b.vy<0;if(toward&&Math.abs(b.y-ys[i])<b.r+state.padH/2+Math.abs(b.vy*dt)){if(Math.abs(b.x-p.x)<state.padW/2+b.r){b.y=ys[i]+(i===0?-1:1)*(b.r+state.padH/2+1);const off=(b.x-p.x)/(state.padW/2);const speed=Math.min(620,Math.hypot(b.vx,b.vy)*1.045);const angle=off*.92;b.vx=Math.sin(angle)*speed;b.vy=(i===0?-1:1)*Math.cos(angle)*speed;state.rally++;state.mult=Math.min(2.2,1.1+state.rally*.035);updateHud();beep(650+Math.abs(off)*250)}else if((i===0&&b.y>ys[i]+state.padH/2)||(i===1&&b.y<ys[i]-state.padH/2)){point(i===0?1:0)}}});
+  if(running&&(b.y>c.y+c.h+25))point(1);else if(running&&b.y<c.y-25)point(0);
+  draw();if(running)raf=requestAnimationFrame(step)
+ }
+ function begin(){reset();menu.classList.add('hidden');running=true;paused=false;$('pause').textContent='Ⅱ';last=performance.now();raf=requestAnimationFrame(step)}
+ function pause(){if(!running&&!paused)return;if(running){running=false;paused=true;cancelAnimationFrame(raf);$('pause').textContent='▶';message.textContent='Game paused. Take a breath.';start.textContent='RESUME';menu.classList.remove('hidden')}else if(paused){menu.classList.add('hidden');paused=false;running=true;$('pause').textContent='Ⅱ';last=performance.now();raf=requestAnimationFrame(step)}}
+ function playerFor(y){return y<court().y+court().h/2?1:0}
+ function down(e){e.preventDefault();const p=playerFor(e.clientY);pointers.set(e.pointerId,p);try{canvas.setPointerCapture(e.pointerId)}catch(_){}state.paddles[p].target=e.clientX}
+ function move(e){if(!pointers.has(e.pointerId))return;e.preventDefault();state.paddles[pointers.get(e.pointerId)].target=e.clientX}
+ function up(e){pointers.delete(e.pointerId)}
+ canvas.addEventListener('pointerdown',down,{passive:false});canvas.addEventListener('pointermove',move,{passive:false});canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ start.addEventListener('click',()=>{if(paused)pause();else begin()});how.addEventListener('click',()=>{message.textContent='Player 1: slide anywhere in the bottom half. Player 2: slide anywhere in the top half. Both players can move at the same time. Hit the ball with your paddle; first to 7 points wins.';how.classList.add('hidden')});
+ $('pause').addEventListener('click',pause);$('restart').addEventListener('click',()=>{paused=false;begin()});$('sound').addEventListener('click',()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫':'◖))';beep(620)});
+ $('back').addEventListener('click',()=>{if(!menu.classList.contains('hidden'))return;pause()});$('more').addEventListener('click',()=>{message.textContent='First to 7 points wins. Slide in your own half to move your paddle.';start.textContent='GOT IT';menu.classList.remove('hidden')});
+ addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,150));document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause()});
+ layout();resetBall();draw();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body></html>
