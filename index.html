@@ -17,31 +17,29 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none;font-family:ui-rounded,system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
 body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.topbar{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;height:clamp(70px,10vh,100px);display:flex;align-items:center;justify-content:center;pointer-events:none}
-.topbar h1{font-size:clamp(20px,5vw,27px);font-weight:750;margin:0;color:#f2f4fb;letter-spacing:-.03em}
-.back{position:absolute;left:22px;width:54px;height:54px;border-radius:50%;border:1px solid #3b465b;background:#222b3d;color:#fff;font-size:30px;line-height:1;pointer-events:auto}
-.more{position:absolute;right:22px;width:54px;height:54px;border-radius:50%;border:1px solid #3b465b;background:#222b3d;color:#fff;font-size:22px;pointer-events:auto}
-.hud{position:absolute;left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-.hud.top{top:calc(env(safe-area-inset-top,0px) + clamp(82px,12vh,118px))}
-.hud.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + clamp(92px,12vh,118px))}
-.player{display:flex;align-items:center;gap:12px;min-width:0}
-.player .num{font-size:clamp(42px,10vw,62px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
-.player .meta{display:flex;flex-direction:column;gap:8px}
-.player .name{font-size:clamp(13px,3.8vw,18px);font-weight:850;letter-spacing:.08em;color:#d7deec;white-space:nowrap}
-.pips{display:flex;gap:5px}
-.pips i{width:clamp(12px,2.4vw,20px);height:8px;border-radius:8px;background:#25314a}
+.topbar{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;height:58px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.topbar h1{font-size:clamp(20px,5vw,25px);font-weight:780;margin:0;color:#f2f4fb;letter-spacing:-.03em}
+.back,.more{position:absolute;top:2px;width:48px;height:48px;border-radius:50%;border:1px solid #3b465b;background:#222b3d;color:#fff;display:grid;place-items:center;pointer-events:auto}
+.back{left:18px;font-size:28px;line-height:1}.more{right:18px;font-size:20px}
+.hud{position:absolute;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;min-height:54px}
+.hud.top{top:calc(env(safe-area-inset-top,0px) + 68px)}
+.hud.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+.player{display:flex;align-items:center;gap:10px;min-width:0}
+.player .num{font-size:clamp(38px,9vw,54px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+.player .meta{display:flex;flex-direction:column;gap:6px}
+.player .name{font-size:clamp(12px,3.5vw,16px);font-weight:850;letter-spacing:.08em;color:#d7deec;white-space:nowrap}
+.pips{display:flex;gap:4px}
+.pips i{width:clamp(10px,2.2vw,17px);height:7px;border-radius:8px;background:#25314a}
 .pips i.on.cyan{background:var(--cyan);box-shadow:0 0 10px #25d9ef66}
 .pips i.on.coral{background:var(--coral);box-shadow:0 0 10px #ff786d66}
 .hud .cyan{color:var(--cyan)}.hud .coral{color:var(--coral)}
-.middle{text-align:center;color:#8b96ad;letter-spacing:.22em;font-size:clamp(10px,2.8vw,14px);font-weight:800;white-space:nowrap}
-.middle strong{display:block;color:#e3e8f4;letter-spacing:0;font-size:clamp(13px,3.6vw,17px);margin-top:5px}
+.middle{text-align:right;color:#8b96ad;letter-spacing:.16em;font-size:clamp(10px,2.6vw,12px);font-weight:800;white-space:nowrap}
+.middle strong{display:block;color:#e3e8f4;letter-spacing:0;font-size:clamp(12px,3.3vw,15px);margin-top:4px}
 .middle .rally{letter-spacing:0;color:#b9c3d6}
-.controls{position:absolute;right:clamp(22px,5vw,38px);top:50%;transform:translateY(-50%);width:76px;padding:17px 0;border:1px solid #52607988;border-radius:48px;background:#0b1426d9;display:flex;flex-direction:column;align-items:center;gap:17px;box-shadow:0 10px 32px #0005}
-.controls button{width:48px;height:42px;border:0;background:transparent;color:#e9effb;font-size:25px;display:grid;place-items:center;padding:0}
-.controls .rule{height:1px;width:42px;background:#46536a}
-.strip-hint{position:absolute;left:0;right:0;text-align:center;font-size:clamp(12px,3.3vw,17px);font-weight:850;letter-spacing:.02em;pointer-events:none}
-.strip-hint.top{top:calc(var(--court-top) + 32px);color:#f5a49a}
-.strip-hint.bottom{bottom:calc(var(--safe-bottom) + 22px);color:#69e8f2}
+.controls{position:absolute;right:clamp(12px,4vw,24px);top:var(--court-mid,50%);transform:translateY(-50%);width:58px;padding:12px 0;border:1px solid #52607988;border-radius:36px;background:#0b1426d9;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 10px 32px #0005}
+.controls button{width:42px;height:38px;border:0;background:transparent;color:#e9effb;font-size:23px;display:grid;place-items:center;padding:0}
+.controls .rule{height:1px;width:34px;background:#46536a}
+
 .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:26px;background:#080d18c9;backdrop-filter:blur(12px)}
 .card{width:min(430px,100%);padding:30px 24px;border:1px solid #33425a;border-radius:26px;background:linear-gradient(145deg,#172238,#0d1628);box-shadow:0 24px 80px #0009;text-align:center}
 .eyebrow{color:var(--cyan);font-size:11px;font-weight:850;letter-spacing:.22em;text-transform:uppercase}
@@ -55,14 +53,14 @@ h2{font-size:clamp(38px,11vw,56px);line-height:.98;margin:13px 0 12px;letter-spa
 .primary{background:#e8fbff;color:#08121e}
 .secondary{margin-top:10px;background:#202d43;color:#d3deef}
 .hidden{display:none!important}
-@media(max-height:650px){.controls{gap:9px;padding:10px 0;width:62px}.controls button{height:34px}.strip-hint.top{top:calc(var(--court-top) + 22px)}}
+@media(max-height:650px){.controls{gap:5px;padding:8px 0;width:52px}.controls button{height:32px;width:38px}.hud{left:14px;right:14px}.player{gap:7px}}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Two player Pong. Player 1 slides in the bottom strip and Player 2 slides in the top strip."></canvas>
 <header class="topbar"><button class="back" id="back" aria-label="Back">‹</button><h1>Pong Game</h1><button class="more" id="more" aria-label="More options">•••</button></header>
 <div class="hud top" id="hudTop"><div class="player"><span class="num coral" id="score2">0</span><div class="meta"><span class="name">PLAYER 2</span><span class="pips" id="pips2"></span></div></div><div class="middle">FIRST TO 7<strong id="topRally">Rally 1 · ×1.1</strong></div></div>
-<div class="hud bottom" id="hudBottom"><div class="player"><span class="num cyan" id="score1">0</span><div class="meta"><span class="name">PLAYER 1</span><span class="pips" id="pips1"></span></div></div><div class="middle"> <span style="color:var(--cyan);letter-spacing:0">Slide in bottom strip</span><strong class="rally" id="bottomRally">Rally 1 · ×1.1</strong></div></div>
+<div class="hud bottom" id="hudBottom"><div class="player"><span class="num cyan" id="score1">0</span><div class="meta"><span class="name">PLAYER 1</span><span class="pips" id="pips1"></span></div></div><div class="middle" style="color:var(--cyan);letter-spacing:0">SLIDE IN BOTTOM STRIP</div></div>
 <div class="controls" id="controls">
 <button id="pause" aria-label="Pause">Ⅱ</button><div class="rule"></div>
 <button id="restart" aria-label="Restart">↻</button>
@@ -79,8 +77,10 @@ h2{font-size:clamp(38px,11vw,56px);line-height:.98;margin:13px 0 12px;letter-spa
  const pointers=new Map();let audio=null;
  function layout(){
   D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);
-  const top=H*.19,bottom=H*.865;state.court={x:18,y:top,w:W-36,h:bottom-top};state.padW=Math.min(W*.31,150);state.padH=Math.max(10,Math.min(15,W*.035));
-  document.documentElement.style.setProperty('--court-top',top+'px');document.documentElement.style.setProperty('--safe-bottom','env(safe-area-inset-bottom, 0px)');
+  const topHud=$('hudTop').getBoundingClientRect(),bottomHud=$('hudBottom').getBoundingClientRect();
+  const top=Math.max(topHud.bottom+12,H*.18),bottom=Math.min(bottomHud.top-12,H*.86);
+  state.court={x:14,y:top,w:W-28,h:Math.max(260,bottom-top)};state.padW=Math.min(W*.31,142);state.padH=Math.max(10,Math.min(15,W*.035));
+  document.documentElement.style.setProperty('--court-mid',(top+state.court.h/2)+'px');
   state.paddles.forEach(p=>{p.x=p.target=W/2});if(!running)draw();
  }
  function court(){return state.court}
@@ -111,7 +111,7 @@ h2{font-size:clamp(38px,11vw,56px);line-height:.98;margin:13px 0 12px;letter-spa
  function updateHud(){
   $('score1').textContent=state.score[0];$('score2').textContent=state.score[1];
   ['pips1','pips2'].forEach((id,i)=>{$(id).innerHTML=Array.from({length:7},(_,n)=>'<i class="'+(n<state.score[i]?'on '+(i===0?'cyan':'coral'):'')+'"></i>').join('')});
-  const label='Rally '+state.rally+' · ×'+state.mult.toFixed(1);$('topRally').textContent=label;$('bottomRally').textContent=label;
+  const label='Rally '+state.rally+' · ×'+state.mult.toFixed(1);$('topRally').textContent=label;
  }
  function beep(freq=520,dur=.07){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.value=.045;o.connect(g);g.connect(audio.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.stop(audio.currentTime+dur)}catch(e){}}
  function point(player){state.score[player]++;updateHud();beep(260,.16);if(state.score[player]>=state.win){running=false;over=true;cancelAnimationFrame(raf);message.textContent='Player '+(player+1)+' wins! Ready for a rematch?';start.textContent='PLAY AGAIN';menu.classList.remove('hidden');return}state.rally=1;state.mult=1.1;resetBall(player===0?1:-1);updateHud()}
