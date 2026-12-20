@@ -1,15 +1,20 @@
 {
-  "id": "./",
-  "name": "Pong Game",
-  "short_name": "Pong",
-  "description": "Neon two-player Pong for one phone.",
+  "name": "Pocket Pong",
+  "short_name": "Pocket Pong",
+  "description": "Two-player Pong for opposite sides of one phone. Lay it flat between you and slide your finger in your strip.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#080d18",
-  "theme_color": "#080d18",
+  "background_color": "#0d1628",
+  "theme_color": "#0d1628",
   "icons": [
-    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

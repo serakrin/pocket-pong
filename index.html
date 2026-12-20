@@ -1,112 +1,1265 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080d18">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Pocket Pong">
-<meta name="description" content="Two players. One phone.">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icon.svg">
-<title>Pocket Pong</title>
-<style>
-:root{color-scheme:dark;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--bg:#080d18;--panel:#111b2d;--line:#28364c;--cyan:#28d8ed;--coral:#ff796f;--muted:#8d9ab0}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none;font-family:ui-rounded,system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
-body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.scorehud{position:absolute;z-index:2;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:34px;text-shadow:0 2px 10px #080d18,0 0 14px #080d18}
-.scorehud.player-two{right:8px}
-.scorehud.player-one{left:8px}
-.scorehud .value{font-size:clamp(25px,6vw,32px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
-.scorehud .name{font-size:9px;letter-spacing:.12em;font-weight:850;color:#b9c5d8;writing-mode:vertical-rl}
-.target{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.14em;color:#72819a;font-weight:850;white-space:nowrap;pointer-events:none}
-.cyan{color:var(--cyan)}.coral{color:var(--coral)}
-.pause{pointer-events:auto;position:fixed;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;border:1px solid #60708a88;background:#0b1429cc;color:#dce7f8;font-size:15px;display:grid;place-items:center;box-shadow:0 4px 16px #0004;backdrop-filter:blur(8px)}
-.overlay{position:absolute;z-index:5;inset:0;display:grid;place-items:center;padding:24px;background:#070c17b8;backdrop-filter:blur(10px)}
-.card{width:min(360px,100%);padding:30px 24px 24px;border:1px solid #2b3b55;border-radius:24px;background:linear-gradient(150deg,#18243a,#0d1627);box-shadow:0 24px 70px #0009;text-align:center}
-.mark{width:48px;height:6px;border-radius:8px;background:linear-gradient(90deg,var(--cyan) 0 48%,#71809a 48% 52%,var(--coral) 52%);margin:0 auto 22px;box-shadow:0 0 18px #25d9ef44}
-h1{font-size:36px;line-height:1;margin:0 0 12px;letter-spacing:-.06em;color:#f2f6ff}
-.desc{font-size:14px;line-height:1.55;color:#a8b6cb;margin:0 auto 22px;max-width:270px}
-.primary,.secondary{width:100%;border:0;border-radius:14px;padding:15px 18px;font-size:14px;font-weight:900;letter-spacing:.06em}
-.primary{background:#e8faff;color:#08121e}
-.secondary{margin-top:9px;background:#202d43;color:#d4deef}
-.hidden{display:none!important}
-@media(max-height:650px){.top{height:64px}.pause{width:34px;height:34px}.card{padding:24px 20px 20px}h1{font-size:30px}.mark{margin-bottom:16px}.desc{margin-bottom:16px}}
-</style>
-</head>
-<body>
-<canvas id="game" aria-label="Two-player Pong. Slide left and right in the small control strip at your end of the court."></canvas>
-<div class="scorehud player-one"><span class="value cyan" id="score1">0</span><span class="name">PLAYER 1</span></div>
-<div class="target">FIRST TO 7</div>
-<div class="scorehud player-two"><span class="value coral" id="score2">0</span><span class="name">PLAYER 2</span></div>
-<button class="pause" id="pause" aria-label="Pause game">Ⅱ</button>
-<section class="overlay" id="overlay"><div class="card">
- <div class="mark"></div><h1 id="heading">POCKET PONG</h1>
- <p class="desc" id="desc">Two players. One phone. Slide left and right in the small strip at your end of the court.</p>
- <button class="primary" id="primary">START GAME</button>
- <button class="secondary hidden" id="restart">RESTART MATCH</button>
-</div></section>
-<script>
-(()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
-const overlay=$('overlay'),heading=$('heading'),desc=$('desc'),primary=$('primary'),restart=$('restart'),pauseBtn=$('pause');
-const C=['#28d8ed','#ff796f'];let W=0,H=0,D=1,raf=0,last=0,running=false,paused=false,sound=null;
-const game={score:[0,0],win:7,rally:0,ball:{x:0,y:0,vx:0,vy:0,r:7,trail:[]},paddles:[{x:0,target:0},{x:0,target:0}],court:{x:14,y:100,w:0,h:0},padW:110,padH:12};
-const active=new Map();
-function safeBottom(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom'))||0}
-function layout(){
- D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);
- const top=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top'))||0)+34;
- const bottom=H-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom'))||0)-12;
- game.court={x:12,y:top,w:W-24,h:Math.max(220,bottom-top)};
- pauseBtn.style.top=(game.court.y+game.court.h/2)+'px';
- game.padW=Math.min(118,Math.max(82,W*.25));game.padH=Math.max(10,Math.min(14,W*.035));
- game.paddles.forEach(p=>{p.x=p.target=W/2});draw();
-}
-function resetBall(dir){const c=game.court,b=game.ball;b.x=W/2;b.y=c.y+c.h/2;b.r=Math.max(5.5,Math.min(8,W*.011));const speed=Math.min(390,Math.max(245,W*.76));const a=(Math.random()-.5)*.62;b.vx=Math.sin(a)*speed;b.vy=Math.cos(a)*speed*(dir|| (Math.random()<.5?1:-1));b.trail=[]}
-function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
-function draw(){
- ctx.clearRect(0,0,W,H);ctx.fillStyle='#080d18';ctx.fillRect(0,0,W,H);const c=game.court;
- const grad=ctx.createLinearGradient(0,c.y,0,c.y+c.h);grad.addColorStop(0,'#172238');grad.addColorStop(.5,'#111b2e');grad.addColorStop(1,'#172238');
- ctx.save();ctx.shadowColor='#0009';ctx.shadowBlur=22;ctx.fillStyle=grad;round(c.x,c.y,c.w,c.h,27);ctx.restore();
- ctx.save();ctx.beginPath();ctx.roundRect(c.x,c.y,c.w,c.h,27);ctx.clip();
- ctx.fillStyle='#ffffff05';ctx.fillRect(c.x,c.y,c.w,c.h);
- ctx.setLineDash([9,13]);ctx.lineWidth=2;ctx.strokeStyle='#dbe7ff44';ctx.beginPath();ctx.moveTo(c.x,c.y+c.h/2);ctx.lineTo(c.x+c.w,c.y+c.h/2);ctx.stroke();ctx.setLineDash([]);
- ctx.strokeStyle='#dbe7ff20';ctx.lineWidth=3;ctx.beginPath();ctx.arc(W/2,c.y+c.h/2,Math.min(c.w*.14,82),0,Math.PI*2);ctx.stroke();
- // Subtle player halves and paddle guides
- ctx.fillStyle='#ff796f0d';ctx.fillRect(c.x,c.y,c.w,c.h*.22);ctx.fillStyle='#28d8ed0d';ctx.fillRect(c.x,c.y+c.h*.78,c.w,c.h*.22);
- const ys=[c.y+c.h*.82,c.y+c.h*.18];
- ys.forEach((y,i)=>{ctx.strokeStyle=C[i]+'88';ctx.lineWidth=2;ctx.setLineDash([8,11]);ctx.beginPath();ctx.moveTo(c.x,y);ctx.lineTo(c.x+c.w,y);ctx.stroke();ctx.setLineDash([])});
- game.paddles.forEach((p,i)=>{const x=Math.max(c.x+game.padW/2+6,Math.min(c.x+c.w-game.padW/2-6,p.x)),y=ys[i];ctx.save();ctx.shadowColor=C[i];ctx.shadowBlur=17;ctx.fillStyle=C[i];round(x-game.padW/2,y-game.padH/2,game.padW,game.padH,game.padH/2);ctx.shadowBlur=0;ctx.fillStyle='#f6fbff';round(x-game.padW/2+5,y-game.padH/2+3,game.padW-10,game.padH-6,(game.padH-6)/2);ctx.restore()});
- const b=game.ball;b.trail.forEach((p,i)=>{ctx.beginPath();ctx.fillStyle='rgba(239,246,255,'+(.02+i/b.trail.length*.15)+')';ctx.arc(p.x,p.y,b.r*(.4+i/b.trail.length*.6),0,Math.PI*2);ctx.fill()});
- ctx.save();ctx.shadowColor='#fff';ctx.shadowBlur=19;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();ctx.restore();
-}
-function hud(){$('score1').textContent=game.score[0];$('score2').textContent=game.score[1]}
-function show(title,copy,button,canRestart=false){heading.textContent=title;desc.textContent=copy;primary.textContent=button;restart.classList.toggle('hidden',!canRestart);overlay.classList.remove('hidden')}
-function begin(reset=true){if(reset){game.score=[0,0];game.rally=0;hud();game.paddles.forEach(p=>p.x=p.target=W/2);resetBall()}overlay.classList.add('hidden');running=true;paused=false;pauseBtn.textContent='Ⅱ';last=performance.now();raf=requestAnimationFrame(step)}
-function pause(){if(running){running=false;paused=true;cancelAnimationFrame(raf);pauseBtn.textContent='▶';show('PAUSED','Take a break. The match is waiting.','RESUME',true)}else if(paused)begin(false)}
-function point(winner){game.score[winner]++;hud();if(game.score[winner]>=game.win){running=false;cancelAnimationFrame(raf);pauseBtn.classList.add('hidden');show('PLAYER '+(winner+1)+' WINS','Nice rally. Ready for another match?','PLAY AGAIN',true);return}game.rally=0;resetBall(winner===0?1:-1)}
-function step(t){if(!running)return;const dt=Math.min((t-last)/1000,.025);last=t;const c=game.court,b=game.ball,ys=[c.y+c.h*.82,c.y+c.h*.18];
- game.paddles.forEach(p=>{p.x+=(p.target-p.x)*Math.min(1,dt*22);p.x=Math.max(c.x+game.padW/2+6,Math.min(c.x+c.w-game.padW/2-6,p.x))});
- b.x+=b.vx*dt;b.y+=b.vy*dt;b.trail.push({x:b.x,y:b.y});if(b.trail.length>11)b.trail.shift();
- if(b.x-b.r<c.x+3){b.x=c.x+3+b.r;b.vx=Math.abs(b.vx)}if(b.x+b.r>c.x+c.w-3){b.x=c.x+c.w-3-b.r;b.vx=-Math.abs(b.vx)}
- game.paddles.forEach((p,i)=>{const toward=i===0?b.vy>0:b.vy<0;if(toward&&Math.abs(b.y-ys[i])<b.r+game.padH/2+Math.abs(b.vy*dt)){if(Math.abs(b.x-p.x)<game.padW/2+b.r){b.y=ys[i]+(i===0?-1:1)*(b.r+game.padH/2+1);const offset=(b.x-p.x)/(game.padW/2);const speed=Math.min(590,Math.hypot(b.vx,b.vy)*1.035);const angle=offset*.9;b.vx=Math.sin(angle)*speed;b.vy=(i===0?-1:1)*Math.cos(angle)*speed;game.rally++}else if((i===0&&b.y>ys[i]+game.padH/2)||(i===1&&b.y<ys[i]-game.padH/2))point(i===0?1:0)}});
- if(running&&b.y>c.y+c.h+20)point(1);else if(running&&b.y<c.y-20)point(0);
- draw();if(running)raf=requestAnimationFrame(step)
-}
-function playerAt(y){const c=game.court,strip=c.h*.22;if(y<=c.y+strip)return 1;if(y>=c.y+c.h-strip)return 0;return -1}
-function down(e){if(!running)return;const p=playerAt(e.clientY);if(p<0)return;e.preventDefault();active.set(e.pointerId,p);try{canvas.setPointerCapture(e.pointerId)}catch(_){}game.paddles[p].target=e.clientX}
-function move(e){if(!active.has(e.pointerId))return;e.preventDefault();game.paddles[active.get(e.pointerId)].target=e.clientX}
-function up(e){active.delete(e.pointerId)}
-canvas.addEventListener('pointerdown',down,{passive:false});canvas.addEventListener('pointermove',move,{passive:false});canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('contextmenu',e=>e.preventDefault());
-primary.addEventListener('click',()=>{pauseBtn.classList.remove('hidden');if(paused)begin(false);else begin(true)});
-restart.addEventListener('click',()=>{pauseBtn.classList.remove('hidden');begin(true)});
-pauseBtn.addEventListener('click',pause);
-addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,180));document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause()});
-layout();resetBall();draw();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-})();
-</script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0d1628" />
+    <meta name="description" content="Two-player Pong for opposite sides of one phone. Lay it flat between you and slide your finger in your strip." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Pocket Pong" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <title>Pocket Pong</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e8ecf3;
+        --panel: #ffffff;
+        --ink: #131a2a;
+        --muted: #5b6579;
+        --line: #d3dae6;
+        --court-a: #16233f;
+        --court-b: #0d1628;
+        --p1: #06b6d4;
+        --p1-ink: #0e7490;
+        --p2: #fb5e4c;
+        --p2-ink: #c2410c;
+        --accent: #f5b301;
+        --shadow: 0 18px 44px rgba(19, 26, 42, 0.22);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0f1c;
+          --panel: #121a2e;
+          --ink: #eef2fb;
+          --muted: #93a0ba;
+          --line: #24304d;
+          --court-a: #14213d;
+          --court-b: #0a1224;
+          --p1-ink: #22d3ee;
+          --p2-ink: #ff8a76;
+          --shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Archivo", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      .app {
+        height: 100%;
+        height: 100dvh;
+        width: min(100%, 760px);
+        margin: 0 auto;
+        padding:
+          max(8px, env(safe-area-inset-top, 0px))
+          12px
+          max(8px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      /* ---------- player HUDs (top one rotated for the player across the phone) ---------- */
+      .hud {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        padding: 2px 4px;
+        flex: none;
+      }
+      .hud.top { transform: rotate(180deg); }
+      .player-block { display: flex; align-items: center; gap: 11px; min-width: 0; }
+      .score-num {
+        font-size: clamp(34px, 7vw, 52px);
+        font-weight: 900;
+        line-height: 0.95;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+      .hud.bottom .score-num { color: var(--p1-ink); }
+      .hud.top .score-num { color: var(--p2-ink); }
+      .score-meta { min-width: 0; }
+      .player-name {
+        font-weight: 800;
+        font-size: clamp(13px, 2.8vw, 17px);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .pips { display: flex; gap: 4px; margin-top: 6px; }
+      .pip { width: 14px; height: 5px; border-radius: 3px; background: var(--line); }
+      .hud.bottom .pip.on { background: var(--p1); }
+      .hud.top .pip.on { background: var(--p2); }
+      .match-center { text-align: center; min-width: 84px; }
+      .match-center .first-to {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.22em;
+        color: var(--muted);
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .match-center .status {
+        font-weight: 800;
+        font-size: clamp(12.5px, 2.8vw, 15.5px);
+        line-height: 1.15;
+        margin-top: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hud-hint {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: var(--muted);
+        text-align: right;
+      }
+      .hud.bottom .hud-hint { color: var(--p1-ink); }
+      .hud.top .hud-hint { color: var(--p2-ink); }
+
+      /* ---------- court ---------- */
+      .court-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        background:
+          linear-gradient(to bottom, rgba(251, 94, 76, 0.10), rgba(251, 94, 76, 0) 42%, rgba(34, 211, 238, 0) 58%, rgba(34, 211, 238, 0.10)),
+          linear-gradient(180deg, var(--court-a), var(--court-b));
+      }
+      canvas#court {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: crosshair;
+      }
+
+      /* ---------- centre-edge control rail (equidistant from both players) ---------- */
+      .rail {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px;
+        border-radius: 999px;
+        background: rgba(10, 16, 30, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+      .rail button {
+        width: 42px;
+        height: 42px;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #eef2fb;
+        font: inherit;
+        font-weight: 900;
+        font-size: 11px;
+        letter-spacing: 0.03em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .rail button svg { width: 19px; height: 19px; }
+      .rail button:active { background: rgba(255, 255, 255, 0.18); transform: scale(0.95); }
+      .rail-sep { width: 22px; height: 1px; background: rgba(255, 255, 255, 0.22); margin: 2px 0; }
+      .rail button:focus-visible, .segmented button:focus-visible, .big-btn:focus-visible, .mini-btn:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* ---------- overlay (menu / pause / win), readable from both ends ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding:
+          max(14px, env(safe-area-inset-top, 0px))
+          14px
+          max(14px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: rgba(7, 12, 24, 0.55);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+      }
+      .overlay[hidden] { display: none; }
+      .sheet {
+        background: rgba(13, 20, 38, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 24px;
+        padding: clamp(14px, 3.5vw, 24px);
+        width: min(540px, 100%);
+        max-height: 100%;
+        overflow-y: auto;
+        color: #eef2fb;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .face {
+        text-align: center;
+        padding: 12px 16px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .face.top { transform: rotate(180deg); }
+      .face h3 {
+        margin: 0;
+        font-size: 13px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .face.bottom h3 { color: #22d3ee; }
+      .face.top h3 { color: #ff8a76; }
+      .face p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #c6d0e4; }
+      .face .face-title { font-size: 26px; font-weight: 900; line-height: 1.1; }
+      .face .face-score {
+        font-size: 20px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        margin-top: 4px;
+        color: #eef2fb;
+      }
+      .sheet kbd {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11.5px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        padding: 1px 6px;
+        color: #fff;
+      }
+      .center-band { text-align: center; padding: 2px 0; }
+      .center-band h1 {
+        margin: 0;
+        font-size: clamp(40px, 10vw, 60px);
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        line-height: 1;
+      }
+      .center-band h1 .dot { color: var(--accent); }
+      .center-band .sub { color: #a9b6d0; margin: 10px auto 0; font-size: 14.5px; line-height: 1.45; max-width: 420px; }
+      .segmented {
+        display: inline-flex;
+        margin-top: 16px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .segmented button {
+        border: 0;
+        background: transparent;
+        color: #a9b6d0;
+        font: inherit;
+        font-weight: 700;
+        font-size: 13.5px;
+        padding: 0 16px;
+        min-height: 38px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .segmented button[aria-pressed="true"] { background: var(--accent); color: #1c1503; }
+      .btn-row {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+      .big-btn {
+        border: 0;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 900;
+        font-size: 17px;
+        letter-spacing: 0.02em;
+        padding: 14px 34px;
+        min-height: 54px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #1c1503;
+        box-shadow: 0 8px 24px rgba(245, 179, 1, 0.35);
+      }
+      .big-btn:active { transform: scale(0.97); }
+      .big-btn.ghost {
+        background: transparent;
+        color: #eef2fb;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        box-shadow: none;
+      }
+      .mini-btn {
+        border: 1.5px solid rgba(255, 255, 255, 0.3);
+        background: transparent;
+        color: #eef2fb;
+        font: inherit;
+        font-weight: 700;
+        font-size: 13.5px;
+        padding: 10px 18px;
+        min-height: 44px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .mini-btn:active { transform: scale(0.97); }
+
+      @media (max-width: 560px) {
+        .app { padding-left: 10px; padding-right: 10px; }
+        .pip { width: 9px; }
+        .hud-hint { font-size: 10.5px; }
+        .hud-hint .keys { display: none; }
+        .match-center { min-width: 72px; }
+        .rail { right: 6px; padding: 5px; }
+        .rail button { width: 40px; height: 40px; }
+      }
+      /* Short screens (landscape phones): compress the HUDs so the court keeps its height */
+      @media (max-height: 520px) {
+        .score-num { font-size: 30px; }
+        .pips { display: none; }
+        .match-center .first-to { display: none; }
+        .hud-hint { display: none; }
+        .hud { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+        .sheet { gap: 8px; padding: 12px 16px; }
+        .face { padding: 7px 12px; }
+        .face p { font-size: 12.5px; margin-top: 3px; }
+        .face .face-title { font-size: 20px; }
+        .center-band h1 { font-size: 36px; }
+        .center-band .sub { font-size: 13px; margin-top: 6px; }
+        .center-band .sub.extra { display: none; }
+        .segmented { margin-top: 10px; }
+        .segmented button { min-height: 32px; }
+        .btn-row { margin-top: 10px; }
+        .big-btn { min-height: 46px; padding: 10px 26px; font-size: 15.5px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .rail button:active, .big-btn:active, .mini-btn:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Player 2 HUD: rotated 180° so it reads correctly from the top side -->
+      <div class="hud top">
+        <div class="player-block">
+          <div class="score-num" id="score2">0</div>
+          <div class="score-meta">
+            <div class="player-name" id="name2">Player 2</div>
+            <div class="pips" id="pips2"></div>
+          </div>
+        </div>
+        <div class="match-center">
+          <div class="first-to">First to 7</div>
+          <div class="status" id="statusTop">Ready</div>
+        </div>
+        <div class="hud-hint" id="hintTop">Slide in top strip</div>
+      </div>
+
+      <main class="court-wrap" id="courtWrap">
+        <canvas id="court" aria-label="Pong court. Player 1 slides a finger in the strip along the bottom edge; the bottom paddle floats just inward of the finger. Player 2 slides a finger in the strip along the top edge; the top paddle floats just inward of the finger."></canvas>
+        <div class="rail" role="group" aria-label="Game controls">
+          <button id="modeBtn" type="button" aria-label="Switch to vs Computer">2P</button>
+          <div class="rail-sep" aria-hidden="true"></div>
+          <button id="pauseBtn" type="button" aria-label="Pause">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <g id="pauseIcon"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></g>
+              <path id="playIcon" d="M8 5.5v13l11-6.5z" style="display:none"></path>
+            </svg>
+          </button>
+          <button id="restartBtn" type="button" aria-label="Restart match">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 2.6-6.4"></path><path d="M3 4v5h5"></path>
+            </svg>
+          </button>
+          <button id="soundBtn" type="button" aria-pressed="true" aria-label="Mute sound">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+              <g id="soundWaves"><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.4 5.6a9 9 0 0 1 0 12.8"></path></g>
+              <g id="soundCross" style="display:none"><path d="M16 9l6 6M22 9l-6 6"></path></g>
+            </svg>
+          </button>
+        </div>
+      </main>
+
+      <!-- Player 1 HUD: upright for the player at the bottom -->
+      <div class="hud bottom">
+        <div class="player-block">
+          <div class="score-num" id="score1">0</div>
+          <div class="score-meta">
+            <div class="player-name">Player 1</div>
+            <div class="pips" id="pips1"></div>
+          </div>
+        </div>
+        <div class="match-center">
+          <div class="first-to">First to 7</div>
+          <div class="status" id="statusBottom">Ready</div>
+        </div>
+        <div class="hud-hint" id="hintBottom">Slide in bottom strip</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay" hidden></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var WIN_SCORE = 7;
+        var COLORS = { p1: "#22d3ee", p2: "#fb5e4c", ball: "#ffffff", accent: "#f5b301" };
+        // Sides: 0 = Player 1 at the bottom, 1 = Player 2 / Computer at the top.
+
+        var wrap = document.getElementById("courtWrap");
+        var canvas = document.getElementById("court");
+        var ctx = canvas.getContext("2d");
+        var overlay = document.getElementById("overlay");
+        var score1El = document.getElementById("score1");
+        var score2El = document.getElementById("score2");
+        var statusTopEl = document.getElementById("statusTop");
+        var statusBottomEl = document.getElementById("statusBottom");
+        var name2El = document.getElementById("name2");
+        var hintTopEl = document.getElementById("hintTop");
+        var hintBottomEl = document.getElementById("hintBottom");
+        var pauseBtn = document.getElementById("pauseBtn");
+        var pauseIcon = document.getElementById("pauseIcon");
+        var playIcon = document.getElementById("playIcon");
+        var modeBtn = document.getElementById("modeBtn");
+        var soundBtn = document.getElementById("soundBtn");
+
+        function buildPips(id) {
+          var el = document.getElementById(id);
+          var pips = [];
+          for (var i = 0; i < WIN_SCORE; i++) {
+            var d = document.createElement("span");
+            d.className = "pip";
+            el.appendChild(d);
+            pips.push(d);
+          }
+          return pips;
+        }
+        var pips1 = buildPips("pips1");
+        var pips2 = buildPips("pips2");
+
+        // ---------- state ----------
+        var W = 400, H = 600; // court size in CSS px, updated on resize
+        var mode = "2p"; // "2p" | "cpu"
+        var state = "menu"; // menu | countdown | playing | paused | over
+        var pausedFrom = null;
+        var score = [0, 0];
+        var rally = 0;
+        var serveToward = 1; // side the next serve travels toward (0 bottom, 1 top)
+        var countdownT = 0;
+        var lastCountShown = 0;
+        var pointMsg = "";
+        var pointMsgColor = "#ffffff";
+        var flash = { side: -1, t: 0 }; // side whose goal edge flashes
+        var shake = 0;
+        var soundOn = true;
+
+        var paddle = [
+          { x: 0.5, target: null, flash: 0 }, // x as fraction of W (center)
+          { x: 0.5, target: null, flash: 0 }
+        ];
+        var ball = { x: 0.5, y: 0.5, vx: 0, vy: 0, speed: 0, trail: [] };
+        var keys = {};
+        var pointers = {}; // pointerId -> {side, x, y, t} in px
+        var aiTarget = 0.5, aiError = 0, aiTimer = 0;
+
+        // Finger strip: a fingertip-height band along each edge where the
+        // player slides their finger. The paddle floats just inward of the
+        // strip, so the finger never covers it. The goal line stays the
+        // screen edge behind the paddle.
+        function fingerStrip() { return Math.round(Math.max(52, Math.min(H * 0.115, 76))); }
+        function paddleLen() { return Math.max(76, Math.min(W * 0.3, 190)); }
+        function paddleThick() { return Math.max(15, Math.min(H * 0.03, 21)); }
+        function ballR() { return Math.max(7, Math.min(Math.min(W, H) * 0.024, 13)); }
+        function baseSpeed() { return Math.max(240, Math.min(H * 0.62, 520)); } // px/s, mostly vertical
+        function maxSpeed() { return baseSpeed() * 2.5; }
+
+        // ---------- audio ----------
+        var audioCtx = null;
+        function ensureAudio() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        }
+        function tone(freq, dur, type, vol, delay, slideTo) {
+          if (!soundOn || !audioCtx) return;
+          var t0 = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || "square";
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          gain.gain.setValueAtTime(vol || 0.05, t0);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        function sndPaddle() { tone(320 + Math.min(rally, 24) * 22, 0.07, "square", 0.045); }
+        function sndWall() { tone(190, 0.06, "square", 0.035); }
+        function sndScore(good) {
+          if (good) { tone(523, 0.12, "triangle", 0.09); tone(784, 0.18, "triangle", 0.09, 0.1); }
+          else { tone(392, 0.12, "triangle", 0.09); tone(262, 0.2, "triangle", 0.09, 0.1); }
+        }
+        function sndCount(final) { tone(final ? 880 : 440, final ? 0.16 : 0.09, "sine", 0.08); }
+        function sndWin() {
+          [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.1, i * 0.13); });
+        }
+
+        // ---------- UI helpers ----------
+        function playerName(i) {
+          if (i === 0) return "Player 1";
+          return mode === "cpu" ? "Computer" : "Player 2";
+        }
+        function updateScoreboard() {
+          score1El.textContent = score[0];
+          score2El.textContent = score[1];
+          pips1.forEach(function (p, i) { p.className = "pip" + (i < score[0] ? " on" : ""); });
+          pips2.forEach(function (p, i) { p.className = "pip" + (i < score[1] ? " on" : ""); });
+          name2El.textContent = playerName(1);
+          hintBottomEl.innerHTML = "Slide in bottom strip" +
+            '<span class="keys"> · A/D</span>';
+          hintTopEl.innerHTML = mode === "cpu"
+            ? "Computer guards the top"
+            : 'Slide in top strip<span class="keys"> · ←/→</span>';
+        }
+        function setStatus(text) {
+          statusBottomEl.textContent = text;
+          statusTopEl.textContent = text;
+        }
+        function rallyStatus() {
+          var mult = ball.speed / baseSpeed();
+          setStatus("Rally " + rally + " · ×" + mult.toFixed(1));
+        }
+        function updatePauseBtn() {
+          var paused = state === "paused";
+          pauseBtn.setAttribute("aria-label", paused ? "Resume" : "Pause");
+          pauseIcon.style.display = paused ? "none" : "";
+          playIcon.style.display = paused ? "" : "none";
+        }
+        function updateModeUI() {
+          modeBtn.textContent = mode === "2p" ? "2P" : "CPU";
+          modeBtn.setAttribute("aria-label", mode === "2p" ? "Switch to vs Computer" : "Switch to 2 Players");
+          var btns = overlay.querySelectorAll("[data-mode]");
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-mode") === mode ? "true" : "false");
+          }
+        }
+
+        // Overlay sheet with a rotated face for the top player, an upright face
+        // for the bottom player, and shared controls in the middle.
+        function showSheet(topFace, center, bottomFace) {
+          overlay.innerHTML =
+            '<div class="sheet">' +
+            '<div class="face top">' + topFace + "</div>" +
+            '<div class="center-band">' + center + "</div>" +
+            '<div class="face bottom">' + bottomFace + "</div>" +
+            "</div>";
+          overlay.hidden = false;
+          updateModeUI();
+        }
+        function hideOverlay() {
+          overlay.hidden = true;
+          overlay.innerHTML = "";
+        }
+        function showMenu() {
+          state = "menu";
+          setStatus("Ready");
+          updatePauseBtn();
+          var topFace = mode === "cpu"
+            ? "<h3>Computer · top</h3><p>The computer guards the top edge. You defend the bottom.</p>"
+            : "<h3>Player 2 · top</h3><p>Sit across the phone. Slide your finger in the <b>strip along the top edge</b> — your paddle floats just inward of your finger, fully visible, and follows it left and right. Keys: <kbd>←</kbd> <kbd>→</kbd></p>";
+          var bottomFace = "<h3>Player 1 · bottom</h3><p>Slide your finger in the <b>strip along the bottom edge</b> — your paddle floats just inward of your finger, fully visible, and follows it left and right. Keys: <kbd>A</kbd> <kbd>D</kbd></p>";
+          var center =
+            '<h1>PONG<span class="dot">.</span></h1>' +
+            '<p class="sub">Lay the phone flat between you, portrait way up. First to ' + WIN_SCORE +
+            " — the ball speeds up the longer a rally lasts.</p>" +
+            '<p class="sub extra">Hit the ball with the edge of your paddle to angle the return.</p>' +
+            '<div class="segmented" role="group" aria-label="Game mode">' +
+            '<button type="button" data-mode="2p" aria-pressed="true">2 Players</button>' +
+            '<button type="button" data-mode="cpu" aria-pressed="false">vs Computer</button></div>' +
+            '<div class="btn-row"><button class="big-btn" id="startBtn" type="button">Start match</button>' +
+            '<button class="mini-btn" id="menuSoundBtn" type="button">' + (soundOn ? "Sound on" : "Sound off") + "</button></div>";
+          showSheet(topFace, center, bottomFace);
+          document.getElementById("startBtn").addEventListener("click", function () {
+            ensureAudio();
+            startMatch();
+          });
+          document.getElementById("menuSoundBtn").addEventListener("click", toggleSound);
+        }
+        function showPause() {
+          var topFace = '<div class="face-title">Paused</div>' +
+            '<div class="face-score">' + playerName(1) + " " + score[1] + " — " + score[0] + " " + playerName(0) + "</div>";
+          var bottomFace = '<div class="face-title">Paused</div>' +
+            '<div class="face-score">' + playerName(0) + " " + score[0] + " — " + score[1] + " " + playerName(1) + "</div>";
+          var center = '<div class="btn-row" style="margin-top:0">' +
+            '<button class="big-btn" id="resumeBtn" type="button">Resume</button>' +
+            '<button class="big-btn ghost" id="restartBtn2" type="button">Restart match</button></div>';
+          showSheet(topFace, center, bottomFace);
+          document.getElementById("resumeBtn").addEventListener("click", resumeGame);
+          document.getElementById("restartBtn2").addEventListener("click", function () {
+            ensureAudio();
+            startMatch();
+          });
+        }
+        function showWin(winner) {
+          var color = winner === 0 ? COLORS.p1 : COLORS.p2;
+          var title = '<div class="face-title" style="color:' + color + '">' + playerName(winner) + " wins!</div>";
+          var topFace = title +
+            '<div class="face-score">' + playerName(1) + " " + score[1] + " — " + score[0] + " " + playerName(0) + "</div>";
+          var bottomFace = title +
+            '<div class="face-score">' + playerName(0) + " " + score[0] + " — " + score[1] + " " + playerName(1) + "</div>";
+          var center = '<p class="sub" style="margin-top:0">' +
+            (mode === "cpu"
+              ? (winner === 0 ? "You outplayed the computer. Run it back?" : "The computer takes this one. Rematch?")
+              : "Great match. Same ends, or swap seats and go again?") +
+            '</p><div class="btn-row">' +
+            '<button class="big-btn" id="againBtn" type="button">Play again</button>' +
+            '<button class="big-btn ghost" id="menuBtn" type="button">Menu</button></div>';
+          showSheet(topFace, center, bottomFace);
+          document.getElementById("againBtn").addEventListener("click", function () {
+            ensureAudio();
+            startMatch();
+          });
+          document.getElementById("menuBtn").addEventListener("click", function () {
+            resetPositions();
+            showMenu();
+          });
+        }
+
+        // ---------- game flow ----------
+        function resetPositions() {
+          paddle[0].x = 0.5; paddle[1].x = 0.5;
+          paddle[0].target = null; paddle[1].target = null;
+          ball.x = 0.5; ball.y = 0.5; ball.vx = 0; ball.vy = 0;
+          ball.speed = baseSpeed();
+          ball.trail = [];
+          rally = 0;
+        }
+        function startMatch() {
+          score = [0, 0];
+          updateScoreboard();
+          resetPositions();
+          serveToward = Math.random() < 0.5 ? 0 : 1;
+          pointMsg = "";
+          hideOverlay();
+          beginCountdown();
+        }
+        function beginCountdown() {
+          state = "countdown";
+          countdownT = 1.5; // 3 · 2 · 1 at 0.5s each
+          lastCountShown = 4;
+          ball.x = 0.5; ball.y = 0.5; ball.vx = 0; ball.vy = 0;
+          ball.speed = baseSpeed();
+          ball.trail = [];
+          rally = 0;
+          updatePauseBtn();
+          if (!pointMsg) setStatus("Get ready…");
+        }
+        function launchBall() {
+          var angle = Math.random() * 0.7 - 0.35; // ±20° off vertical
+          ball.speed = baseSpeed();
+          ball.vx = Math.sin(angle) * ball.speed;
+          ball.vy = Math.cos(angle) * ball.speed * (serveToward === 1 ? -1 : 1);
+          state = "playing";
+          pointMsg = "";
+          rallyStatus();
+          sndCount(true);
+        }
+        function onPoint(scorer) {
+          score[scorer]++;
+          updateScoreboard();
+          flash = { side: scorer === 0 ? 1 : 0, t: 0.55 }; // flash the edge it passed
+          shake = 7;
+          sndScore(mode !== "cpu" || scorer === 0);
+          if (score[scorer] >= WIN_SCORE) {
+            state = "over";
+            setStatus(playerName(scorer) + " wins " + score[0] + "–" + score[1]);
+            updatePauseBtn();
+            sndWin();
+            if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+            showWin(scorer);
+            return;
+          }
+          pointMsg = "Point — " + playerName(scorer) + "!";
+          pointMsgColor = scorer === 0 ? COLORS.p1 : COLORS.p2;
+          setStatus(pointMsg);
+          if (navigator.vibrate) navigator.vibrate(35);
+          // Serve toward the player who just conceded.
+          serveToward = scorer === 0 ? 1 : 0;
+          beginCountdown();
+        }
+        function pauseGame() {
+          if (state !== "playing" && state !== "countdown") return;
+          pausedFrom = state;
+          state = "paused";
+          setStatus("Paused");
+          updatePauseBtn();
+          showPause();
+        }
+        function resumeGame() {
+          if (state !== "paused") return;
+          ensureAudio();
+          state = pausedFrom || "playing";
+          hideOverlay();
+          updatePauseBtn();
+          if (state === "playing") rallyStatus();
+          else setStatus(pointMsg || "Get ready…");
+        }
+        function togglePause() {
+          if (state === "paused") resumeGame();
+          else pauseGame();
+        }
+
+        // ---------- input: keyboard ----------
+        // Bottom player: A/D (W/S also work as left/right). Top player: ←/→.
+        window.addEventListener("keydown", function (e) {
+          var k = e.key.toLowerCase();
+          var tag = (e.target && e.target.tagName) || "";
+          if ((k === " " || k === "enter") && tag === "BUTTON") return; // native button activation
+          if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(k) !== -1) e.preventDefault();
+          if (e.repeat) { keys[k] = true; return; }
+          keys[k] = true;
+          if (k === " " || k === "p" || k === "escape") {
+            ensureAudio();
+            if (state === "menu" || state === "over") startMatch();
+            else togglePause();
+          } else if (k === "enter") {
+            ensureAudio();
+            if (state === "menu" || state === "over") startMatch();
+            else if (state === "paused") resumeGame();
+          } else if (k === "r") {
+            ensureAudio();
+            startMatch();
+          } else if (k === "m") {
+            toggleSound();
+          }
+        });
+        window.addEventListener("keyup", function (e) {
+          keys[e.key.toLowerCase()] = false;
+        });
+        window.addEventListener("blur", function () { keys = {}; });
+
+        // ---------- input: touch / mouse (multi-touch, one half per finger) ----------
+        function courtPos(e) {
+          var r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+        function sideFor(y) {
+          if (mode === "cpu") return 0;
+          return y < H / 2 ? 1 : 0; // top half -> top paddle, bottom half -> bottom paddle
+        }
+        function applyPointerTarget(side) {
+          // Most recently moved pointer on this side wins; paddle follows finger x.
+          var best = null;
+          for (var id in pointers) {
+            if (pointers[id].side === side && (!best || pointers[id].t > best.t)) best = pointers[id];
+          }
+          paddle[side].target = best ? best.x / W : null;
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          ensureAudio();
+          var p = courtPos(e);
+          var side = sideFor(p.y);
+          pointers[e.pointerId] = { side: side, x: p.x, y: p.y, t: performance.now(), type: e.pointerType };
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          applyPointerTarget(side);
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          var p = courtPos(e);
+          var rec = pointers[e.pointerId];
+          if (rec) {
+            e.preventDefault();
+            rec.x = p.x; rec.y = p.y; rec.t = performance.now();
+            applyPointerTarget(rec.side);
+          } else if (e.pointerType === "mouse" && Object.keys(pointers).length === 0) {
+            // Hover control for mouse testing: half follows the cursor.
+            var side = sideFor(p.y);
+            paddle[side].target = p.x / W;
+            if (mode !== "cpu") paddle[1 - side].target = null;
+          }
+        });
+        function endPointer(e) {
+          var rec = pointers[e.pointerId];
+          if (!rec) return;
+          delete pointers[e.pointerId];
+          applyPointerTarget(rec.side);
+        }
+        canvas.addEventListener("pointerup", endPointer);
+        canvas.addEventListener("pointercancel", endPointer);
+        canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+        // Stop iOS double-tap zoom / scroll gestures on the court.
+        document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+        wrap.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+
+        // ---------- controls ----------
+        function setMode(m) {
+          if (mode === m) return;
+          mode = m;
+          pointers = {};
+          resetPositions();
+          score = [0, 0];
+          updateScoreboard();
+          updateModeUI();
+          showMenu();
+        }
+        modeBtn.addEventListener("click", function () {
+          ensureAudio();
+          setMode(mode === "2p" ? "cpu" : "2p");
+        });
+        overlay.addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest("[data-mode]") : null;
+          if (btn) {
+            ensureAudio();
+            setMode(btn.getAttribute("data-mode"));
+          }
+        });
+        pauseBtn.addEventListener("click", function () { ensureAudio(); togglePause(); });
+        document.getElementById("restartBtn").addEventListener("click", function () {
+          ensureAudio();
+          startMatch();
+        });
+        function toggleSound() {
+          soundOn = !soundOn;
+          soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+          soundBtn.setAttribute("aria-label", soundOn ? "Mute sound" : "Unmute sound");
+          document.getElementById("soundWaves").style.display = soundOn ? "" : "none";
+          document.getElementById("soundCross").style.display = soundOn ? "none" : "";
+          var menuBtn = document.getElementById("menuSoundBtn");
+          if (menuBtn) menuBtn.textContent = soundOn ? "Sound on" : "Sound off";
+          if (soundOn) { ensureAudio(); tone(660, 0.08, "sine", 0.07); }
+        }
+        soundBtn.addEventListener("click", toggleSound);
+
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) pauseGame();
+        });
+
+        // ---------- sizing ----------
+        function resize() {
+          var r = wrap.getBoundingClientRect();
+          W = Math.max(260, r.width);
+          H = Math.max(260, r.height);
+          var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+        window.addEventListener("resize", resize);
+        window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
+        resize();
+
+        // ---------- simulation ----------
+        function movePaddles(dt) {
+          var half = paddleLen() / 2 / W; // in fraction units
+          var keySpeed = 1.7; // fraction of court width per second
+
+          // Bottom player: A/D, with W/S as left/right alternatives.
+          if (keys["a"] || keys["w"]) { paddle[0].x -= keySpeed * dt; paddle[0].target = null; }
+          if (keys["d"] || keys["s"]) { paddle[0].x += keySpeed * dt; paddle[0].target = null; }
+          // Top player: arrow keys (2P mode only).
+          if (mode === "2p") {
+            if (keys["arrowleft"]) { paddle[1].x -= keySpeed * dt; paddle[1].target = null; }
+            if (keys["arrowright"]) { paddle[1].x += keySpeed * dt; paddle[1].target = null; }
+          } else {
+            moveAI(dt);
+          }
+          // Pointer targets: fast, smooth follow of the finger's x.
+          for (var i = 0; i < 2; i++) {
+            if (paddle[i].target !== null && !(mode === "cpu" && i === 1)) {
+              var diff = paddle[i].target - paddle[i].x;
+              var step = diff * Math.min(1, dt * 24);
+              var maxStep = 4.2 * dt;
+              if (step > maxStep) step = maxStep;
+              if (step < -maxStep) step = -maxStep;
+              paddle[i].x += step;
+            }
+            paddle[i].x = Math.max(half, Math.min(1 - half, paddle[i].x));
+            if (paddle[i].flash > 0) paddle[i].flash -= dt;
+          }
+        }
+        function moveAI(dt) {
+          aiTimer -= dt;
+          var incoming = ball.vy < 0 && state === "playing"; // travelling toward the top
+          if (aiTimer <= 0) {
+            aiTimer = 0.12;
+            if (incoming) {
+              // Predict where the ball crosses the AI paddle, with human-ish error
+              // that grows as the ball gets faster.
+              var py = (fingerStrip() + paddleThick()) / H;
+              var t = ((ball.y - py) * H) / -ball.vy;
+              var predicted = ball.x + (ball.vx * t) / W;
+              // Fold reflections off the left/right walls.
+              var m = ((predicted % 2) + 2) % 2;
+              if (m > 1) m = 2 - m;
+              var speedRatio = ball.speed / baseSpeed();
+              aiError = (Math.random() * 2 - 1) * 0.03 * speedRatio;
+              aiTarget = m + aiError;
+            } else {
+              aiTarget = 0.5 + (ball.x - 0.5) * 0.35; // drift back toward centre
+            }
+          }
+          var diff = aiTarget - paddle[1].x;
+          var aiSpeed = 1.05; // fraction/s — quick, but beatable at high ball speed
+          var step = Math.max(-aiSpeed * dt, Math.min(aiSpeed * dt, diff));
+          if (Math.abs(diff) > 0.004) paddle[1].x += step;
+        }
+
+        function stepBall(dt) {
+          // Gradual speed-up through the rally, on top of the per-hit boost.
+          if (ball.speed < maxSpeed()) {
+            var grow = 1 + dt * 0.012;
+            ball.speed *= grow;
+            ball.vx *= grow;
+            ball.vy *= grow;
+          }
+          var steps = Math.max(1, Math.ceil((ball.speed * dt) / (ballR() * 0.8)));
+          var sdt = dt / steps;
+          var len = paddleLen(), thick = paddleThick(), r = ballR();
+
+          for (var s = 0; s < steps; s++) {
+            ball.x += (ball.vx * sdt) / W;
+            ball.y += (ball.vy * sdt) / H;
+            var bx = ball.x * W, by = ball.y * H;
+
+            // Left / right walls
+            if (bx - r < 0) { ball.x = r / W; ball.vx = Math.abs(ball.vx); sndWall(); }
+            if (bx + r > W) { ball.x = (W - r) / W; ball.vx = -Math.abs(ball.vx); sndWall(); }
+            bx = ball.x * W;
+
+            // Bottom paddle (Player 1), floating inward of the finger strip
+            var strip = fingerStrip();
+            var bottomEdge = H - strip - thick;
+            if (ball.vy > 0 && by + r >= bottomEdge && by < H - strip) {
+              var c0 = paddle[0].x * W;
+              if (Math.abs(bx - c0) <= len / 2 + r * 0.7) {
+                hitPaddle(0, (bx - c0) / (len / 2));
+                ball.y = (bottomEdge - r) / H;
+                continue;
+              }
+            }
+            // Top paddle (Player 2 / Computer), floating inward of the finger strip
+            var topEdge = strip + thick;
+            if (ball.vy < 0 && by - r <= topEdge && by > strip) {
+              var c1 = paddle[1].x * W;
+              if (Math.abs(bx - c1) <= len / 2 + r * 0.7) {
+                hitPaddle(1, (bx - c1) / (len / 2));
+                ball.y = (topEdge + r) / H;
+                continue;
+              }
+            }
+
+            // Goals: past the top scores for Player 1, past the bottom for Player 2.
+            if (by + r < 0) { onPoint(0); return; }
+            if (by - r > H) { onPoint(1); return; }
+          }
+
+          ball.trail.push({ x: ball.x, y: ball.y });
+          if (ball.trail.length > 14) ball.trail.shift();
+        }
+        function hitPaddle(side, offset) {
+          offset = Math.max(-1, Math.min(1, offset));
+          rally++;
+          ball.speed = Math.min(maxSpeed(), ball.speed * 1.045 + baseSpeed() * 0.012);
+          var angle = offset * (Math.PI / 3.1); // up to ~58° off vertical
+          var dirY = side === 0 ? -1 : 1; // bottom paddle sends it up, top sends it down
+          ball.vx = Math.sin(angle) * ball.speed;
+          ball.vy = Math.cos(angle) * ball.speed * dirY;
+          paddle[side].flash = 0.16;
+          sndPaddle();
+          rallyStatus();
+          if (navigator.vibrate) navigator.vibrate(8);
+        }
+
+        // ---------- drawing ----------
+        function roundRect(x, y, w, h, rad) {
+          ctx.beginPath();
+          ctx.moveTo(x + rad, y);
+          ctx.arcTo(x + w, y, x + w, y + h, rad);
+          ctx.arcTo(x + w, y + h, x, y + h, rad);
+          ctx.arcTo(x, y + h, x, y, rad);
+          ctx.arcTo(x, y, x + w, y, rad);
+          ctx.closePath();
+        }
+        // Draw the same text upright for the bottom player and rotated 180°
+        // for the top player, each in their own half.
+        function dualText(bottomText, topText, yBottom, yTop, font, color) {
+          ctx.font = font;
+          ctx.fillStyle = color;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(bottomText, W / 2, yBottom);
+          ctx.save();
+          ctx.translate(W / 2, yTop);
+          ctx.rotate(Math.PI);
+          ctx.fillText(topText, 0, 0);
+          ctx.restore();
+          ctx.textBaseline = "alphabetic";
+        }
+        function draw() {
+          ctx.clearRect(0, 0, W, H);
+          ctx.save();
+          if (shake > 0.2) {
+            ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+            shake *= 0.82;
+          } else shake = 0;
+
+          // Half tints while a finger is down
+          for (var id in pointers) {
+            var rec = pointers[id];
+            ctx.fillStyle = rec.side === 0 ? "rgba(34,211,238,0.07)" : "rgba(251,94,76,0.07)";
+            ctx.fillRect(0, rec.side === 0 ? H / 2 : 0, W, H / 2);
+          }
+          // Goal flash on the edge the ball passed
+          if (flash.t > 0) {
+            ctx.fillStyle = "rgba(245,179,1," + (flash.t * 0.35).toFixed(3) + ")";
+            var fh = H * 0.09;
+            ctx.fillRect(0, flash.side === 1 ? 0 : H - fh, W, fh);
+          }
+
+          // Finger strips along both edges: slide here, paddle floats inward
+          var strip = fingerStrip();
+          ctx.fillStyle = "rgba(251,94,76,0.13)";
+          ctx.fillRect(0, 0, W, strip);
+          ctx.fillStyle = "rgba(34,211,238,0.13)";
+          ctx.fillRect(0, H - strip, W, strip);
+          ctx.strokeStyle = "rgba(251,94,76,0.55)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath(); ctx.moveTo(0, strip); ctx.lineTo(W, strip); ctx.stroke();
+          ctx.strokeStyle = "rgba(34,211,238,0.55)";
+          ctx.beginPath(); ctx.moveTo(0, H - strip); ctx.lineTo(W, H - strip); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = "800 11.5px Archivo, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "rgba(125,240,255,0.85)";
+          ctx.fillText("\u2190  SLIDE FINGER HERE  \u2192", W / 2, H - strip / 2);
+          ctx.save();
+          ctx.translate(W / 2, strip / 2);
+          ctx.rotate(Math.PI);
+          ctx.fillStyle = "rgba(255,170,155,0.85)";
+          ctx.fillText(mode === "cpu" ? "COMPUTER" : "\u2190  SLIDE FINGER HERE  \u2192", 0, 0);
+          ctx.restore();
+          ctx.textBaseline = "alphabetic";
+
+          // Centre line + circle
+          ctx.strokeStyle = "rgba(255,255,255,0.20)";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([12, 14]);
+          ctx.beginPath();
+          ctx.moveTo(10, H / 2);
+          ctx.lineTo(W - 10, H / 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = "rgba(255,255,255,0.13)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.14, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // End labels, each readable from its own side
+          var thick = paddleThick();
+          ctx.font = "700 11px Archivo, sans-serif";
+          ctx.fillStyle = "rgba(34,211,238,0.55)";
+          ctx.textAlign = "left";
+          ctx.fillText("PLAYER 1", 14, H - strip - thick - 10);
+          ctx.save();
+          ctx.translate(W - 14, strip + thick + 4);
+          ctx.rotate(Math.PI);
+          ctx.fillStyle = "rgba(251,94,76,0.6)";
+          ctx.textAlign = "left";
+          ctx.fillText(mode === "cpu" ? "COMPUTER" : "PLAYER 2", 0, 0);
+          ctx.restore();
+
+          // Ball trail
+          var r = ballR();
+          if (state === "playing") {
+            for (var i = 0; i < ball.trail.length; i++) {
+              var tp = ball.trail[i];
+              var a = (i / ball.trail.length) * 0.28;
+              ctx.fillStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+              ctx.beginPath();
+              ctx.arc(tp.x * W, tp.y * H, r * (0.4 + 0.6 * (i / ball.trail.length)), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Guide beams: active touch point -> paddle centre, so the
+          // finger-to-paddle relationship is obvious at a glance.
+          for (var gid in pointers) {
+            var gp = pointers[gid];
+            var pcx = paddle[gp.side].x * W;
+            var pcy = gp.side === 0 ? H - strip - thick / 2 : strip + thick / 2;
+            ctx.save();
+            ctx.strokeStyle = gp.side === 0 ? "rgba(34,211,238,0.65)" : "rgba(251,94,76,0.65)";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([2, 7]);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(gp.x, gp.y);
+            ctx.lineTo(pcx, pcy);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Paddles: horizontal, floating just inward of each finger strip
+          var len = paddleLen();
+          drawPaddle(paddle[0].x * W - len / 2, H - strip - thick, len, thick, COLORS.p1, paddle[0].flash);
+          drawPaddle(paddle[1].x * W - len / 2, strip, len, thick, COLORS.p2, paddle[1].flash);
+
+          // Ball
+          if (state !== "over") {
+            ctx.save();
+            ctx.shadowColor = "rgba(255,255,255,0.85)";
+            ctx.shadowBlur = state === "playing" ? 16 : 8;
+            ctx.fillStyle = COLORS.ball;
+            ctx.beginPath();
+            ctx.arc(ball.x * W, ball.y * H, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Touch rings
+          for (var pid in pointers) {
+            var p = pointers[pid];
+            ctx.strokeStyle = p.side === 0 ? COLORS.p1 : COLORS.p2;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 30, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = p.side === 0 ? "rgba(34,211,238,0.18)" : "rgba(251,94,76,0.18)";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 30, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Countdown + point message, readable from both ends.
+          // Arrows are in each reader's frame: ↓ = toward you, ↑ = away from you.
+          if (state === "countdown") {
+            var n = Math.ceil(countdownT / 0.5);
+            if (pointMsg) {
+              dualText(pointMsg, pointMsg, H * 0.585, H * 0.415,
+                "900 " + Math.min(40, W * 0.075) + "px Archivo, sans-serif", pointMsgColor);
+            }
+            var frac = (countdownT % 0.5) / 0.5;
+            var scale = 1 + (1 - frac) * 0.25;
+            var numFont = "900 " + Math.round(Math.min(104, Math.min(W, H) * 0.28) * scale) + "px Archivo, sans-serif";
+            dualText(String(Math.max(1, n)), String(Math.max(1, n)), H * 0.71, H * 0.29,
+              numFont, "rgba(255,255,255,0.92)");
+            var bottomArrow = serveToward === 0 ? "↓" : "↑";
+            var topArrow = serveToward === 1 ? "↓" : "↑";
+            dualText("serving " + bottomArrow, "serving " + topArrow, H * 0.815, H * 0.185,
+              "800 15px Archivo, sans-serif", COLORS.accent);
+          }
+          ctx.restore();
+        }
+        function drawPaddle(x, y, w, h, color, flashT) {
+          ctx.save();
+          ctx.shadowColor = color;
+          ctx.shadowBlur = flashT > 0 ? 34 : 20;
+          ctx.fillStyle = flashT > 0 ? "#ffffff" : color;
+          roundRect(x, y, w, h, h / 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          // Bright outline so the full bar reads against the dark court
+          ctx.strokeStyle = "rgba(255,255,255,0.95)";
+          ctx.lineWidth = 2.5;
+          roundRect(x + 1.25, y + 1.25, w - 2.5, h - 2.5, (h - 2.5) / 2);
+          ctx.stroke();
+          // White core stripe
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          roundRect(x + h * 0.7, y + h * 0.36, w - h * 1.4, h * 0.28, h * 0.14);
+          ctx.fill();
+          // Bright end caps: the paddle's ends (and angle zone) are unmistakable
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 14;
+          [x + h / 2, x + w - h / 2].forEach(function (cx) {
+            ctx.beginPath();
+            ctx.arc(cx, y + h / 2, h * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        // ---------- main loop ----------
+        var last = performance.now();
+        function frame(now) {
+          var dt = Math.min(0.033, (now - last) / 1000);
+          last = now;
+          if (flash.t > 0) flash.t -= dt;
+
+          if (state === "countdown") {
+            movePaddles(dt);
+            countdownT -= dt;
+            var n = Math.ceil(countdownT / 0.5);
+            if (n !== lastCountShown && n >= 1 && n <= 3) {
+              lastCountShown = n;
+              sndCount(false);
+            }
+            if (countdownT <= 0) launchBall();
+          } else if (state === "playing") {
+            movePaddles(dt);
+            stepBall(dt);
+          } else if (state === "menu") {
+            // Idle attract: paddles gently track a slow orbiting ball.
+            var t = now / 1000;
+            ball.x = 0.5 + Math.sin(t * 0.7) * 0.3;
+            ball.y = 0.5 + Math.sin(t * 1.13) * 0.32;
+            paddle[0].x += (ball.x - paddle[0].x) * Math.min(1, dt * 3);
+            paddle[1].x += ((1 - ball.x) - paddle[1].x) * Math.min(1, dt * 3);
+          }
+          draw();
+          requestAnimationFrame(frame);
+        }
+
+        updateScoreboard();
+        updateModeUI();
+        resetPositions();
+        showMenu();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,17 +1,16 @@
 # Pocket Pong
 
-A full-screen, local two-player Pong game designed for one phone.
+Two-player Pong for opposite sides of one phone. Lay the phone flat in
+portrait between you: the bottom player defends the bottom edge, the top
+player defends the top, and each slides a finger in the strip at their end
+so the paddle stays visible. First to 7 wins. A vs Computer mode is included.
 
-## Play
-- Player 1 controls the left paddle from the left half of the screen.
-- Player 2 controls the right paddle from the right half.
-- Touch and drag on your side; both players can control their paddles simultaneously.
-- First to 7 points wins.
+Live app: https://serakrin.github.io/pocket-pong/
 
-## Run locally
-Serve this directory over HTTP (for example, with `python3 -m http.server`) and open it in a browser.
+## Add it to your iPhone Home Screen
 
-## Deploy
-Enable GitHub Pages for this repository using **Settings → Pages → Deploy from a branch → main → / (root)**. The game is a static PWA and needs no build step.
+1. Open the live app link in **Safari** (not an in-app browser).
+2. Tap **Share**.
+3. Tap **Add to Home Screen**, then **Add**.
 
-On iPhone, open the deployed page in Safari, tap Share, then **Add to Home Screen**.
+It opens full-screen like an app and works offline after the first load.
