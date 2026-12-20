@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Pocket Pong",
+  "name": "Pong Game",
   "short_name": "Pong",
-  "description": "Two players, one phone. A fast local Pong game.",
+  "description": "Neon two-player Pong for one phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
